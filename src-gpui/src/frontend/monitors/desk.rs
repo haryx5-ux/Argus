@@ -461,6 +461,14 @@ fn rate_columns(gauge: &Gauge, room: f32, p: &Palette, window: &Window, cx: &App
     [0, 1].map(|at| rate(gauge, at, size, p).min_w(px(column)))
 }
 
+/// The room a rate of a pair keeps: its mark and its widest value, so
+/// the two directions line up.
+fn rate_width(part: &Part, size: Face, window: &Window, cx: &App) -> f32 {
+    text_width(&part.mark, 13., FontWeight::SEMIBOLD, false, window, cx)
+        + 4.
+        + value_width(&part.widest, size, window, cx).max(value_width(&part.text, size, window, cx))
+}
+
 /// The other readings of a group, `columns` to a row: a name over a value.
 fn stats(gauges: &[&Gauge], columns: u16, p: &Palette) -> Div {
     div()
@@ -636,27 +644,34 @@ fn list_group(gauges: &[Gauge], inner: f32, p: &Palette, window: &Window, cx: &A
         .iter()
         .filter(|gauge| !single_barred(gauge) && !pair_barred(gauge) && !is_ip(gauge))
         .collect::<Vec<_>>();
-    let mut group = div().flex().flex_col();
-    if first.parts.len() == 2 {
-        // Reserve the localized label before choosing the fixed rate columns.
-        // Long custom names can still elide without moving either rate.
-        let label = whole_pixels(
-            text_width(&first.name, 13., FontWeight::NORMAL, false, window, cx),
-            window.scale_factor(),
-        )
-        .clamp(30., 72.);
-        let gap = if label > 30. { 6. } else { 10. };
-        let room = (inner - label) / 2. - gap;
-        group = group.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(gap))
-                .h(theme::font(28.))
-                .child(name(first.name.clone(), 13., p).flex_1())
-                .children(rate_columns(first, room, p, window, cx)),
-        );
-    }
+    let part_label_width = |gauge: &Gauge, at: usize| {
+        text_width(
+            &gauge.parts[at].mark,
+            12.,
+            FontWeight::SEMIBOLD,
+            false,
+            window,
+            cx,
+        ) + 4.
+            + text_width(
+                &direction_label(gauge, at),
+                12.,
+                FontWeight::NORMAL,
+                false,
+                window,
+                cx,
+            )
+    };
+    let label_width = |(index, part): &(usize, Option<usize>)| {
+        let gauge = &gauges[*index];
+        match part {
+            Some(at) => part_label_width(gauge, *at),
+            None if *index == 0 => {
+                text_width(&first.name, 13., FontWeight::NORMAL, false, window, cx)
+            }
+            None => text_width(&option(gauge), 12., FontWeight::NORMAL, false, window, cx),
+        }
+    };
     // The names before bars share a column, and the values another of at
     // least 64 px, so that the panel's bars end together.
     let names = whole_pixels(

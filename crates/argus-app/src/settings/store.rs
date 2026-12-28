@@ -94,6 +94,9 @@ pub struct SettingsStore {
     saving: Mutex<u64>,
     /// The file that is there could not be read at start (`unread`).
     unread: Option<Unread>,
+    /// The file was removed for good (`retire`). Changed and read under
+    /// `saving`.
+    retired: AtomicBool,
 }
 
 /// What kept the start from reading the file. What the file holds is
@@ -190,7 +193,25 @@ impl SettingsStore {
             }),
             saving: Mutex::new(0),
             unread: None,
+            retired: AtomicBool::new(false),
         }
+    }
+
+    /// From now on changes stay in memory and the file is not written, so
+    /// that a folder removed with it does not come back: a save in progress
+    /// has ended when this returns, and one still to come succeeds without
+    /// writing anything.
+    pub fn retire(&self) {
+        let _saving = self.saving.lock().unwrap();
+        self.retired.store(true, Ordering::Release);
+    }
+
+    /// Writes the file, for the holder of `saving`.
+    fn put(&self, settings: &Settings) -> std::io::Result<()> {
+        if self.retired.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        write(&self.path, &saved(settings)?)
     }
 
     pub fn get(&self) -> Settings {
@@ -235,7 +256,7 @@ impl SettingsStore {
         let mut written = self.saving.lock().unwrap();
         let (mut next, revision) = self.copy();
         f(&mut next);
-        write(&self.path, &saved(&next)?)?;
+        self.put(&next)?;
         *written = revision;
         let mut current = self.current.lock().unwrap();
         for change in current.since_copy.drain(..) {
@@ -271,7 +292,7 @@ impl SettingsStore {
             return Ok(());
         }
         let (settings, revision) = self.copy();
-        write(&self.path, &saved(&settings)?)?;
+        self.put(&settings)?;
         *written = revision;
         Ok(())
     }
@@ -434,7 +455,7 @@ fn write_with_stage(path: &Path, bytes: &[u8], stage: &mut &'static str) -> std:
     drop(file);
     let result = result.and_then(|_| {
         *stage = "replace settings file";
-        std::fs::rename(&partial, path)
+        crate::staging::replace(&partial, path)
     });
     if result.is_err() {
         let _ = std::fs::remove_file(&partial);

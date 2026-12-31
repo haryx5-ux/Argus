@@ -83,4 +83,4 @@ Traffic between two different IP addresses on the same computer still appears un
 
 ## Network Rate Units
 
-Network rates default to bytes per second (KB/s, MB/s) to match disk speeds, and can be switched to bits per second (Kbps, Mbps) in **Settings → Data and history** to match adapter link speeds and ISP plans. The overview band, process table, Details pane, and History page follow this setting, while the Network view on the Performance page always displays both.
+Network rates default to bytes per second (KB/s, MB/s) to match disk speeds, shown as whole B/s below 1 KB/s (for example 512 B/s) so low traffic stays visible, and can be switched to bits per second (Kbps, Mbps) in **Settings → Data and history** to match adapter link speeds and ISP plans. The overview band, process table, Details pane, and History page follow this setting, while the Network view on the Performance page always displays both.

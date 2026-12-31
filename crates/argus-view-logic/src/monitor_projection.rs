@@ -2737,8 +2737,8 @@ mod tests {
         assert_eq!(texts(by(Metric::GpuMemory)), ["25%"]);
         assert!(high(by(Metric::GpuTemperature)));
         assert!((by(Metric::CpuTemperature).fraction.unwrap() - 0.612).abs() < 1e-6);
-        assert_eq!(texts(by(Metric::Disk))[1], "1 KB/s");
-        assert_eq!(texts(by(Metric::Network)), ["2 KB/s", "0 KB/s"]);
+        assert_eq!(texts(by(Metric::Disk))[1], "512 B/s");
+        assert_eq!(texts(by(Metric::Network)), ["2 KB/s", "0 B/s"]);
         assert_eq!(
             texts(&gauges(Some(&snap), &plain(&[Metric::Network]), true)[0])[1],
             "0 Kbps"
@@ -3437,7 +3437,7 @@ mod tests {
         assert_eq!(shown[0].short, "#1");
         assert_eq!(shown[1].name, "C:");
         assert!(texts(&shown[1])[0].ends_with("MB/s"));
-        assert_eq!(texts(&shown[1])[1], "0 KB/s");
+        assert_eq!(texts(&shown[1])[1], "0 B/s");
         assert_eq!(
             shown[1].parts[0].mark,
             argus_core::i18n::text("components.metric.read")
@@ -3459,7 +3459,7 @@ mod tests {
         );
         assert_eq!(texts(&shown[2]), ["7%"]);
         assert_eq!(shown[2].short, gpus[1].short);
-        assert_eq!(texts(&shown[3]), ["2 KB/s", "0 KB/s"]);
+        assert_eq!(texts(&shown[3]), ["2 KB/s", "0 B/s"]);
         assert_eq!(texts(&shown[4]), ["60%"]);
         assert_eq!(texts(&shown[5]), ["40%"]);
         assert_eq!(texts(&shown[6]), [argus_core::i18n::text("format.missing")]);

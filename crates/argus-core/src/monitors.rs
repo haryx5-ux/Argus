@@ -1087,8 +1087,9 @@ impl From<TaskbarSize> for String {
 #[serde(from = "String", into = "String")]
 pub enum Decimals {
     /// As everywhere else in Argus: whole percents and degrees, and rates
-    /// to their unit's own (whole kilobytes, tenths of a megabyte,
-    /// hundredths of a gigabyte; tenths of every bit rate).
+    /// to their unit's own (whole bytes below a kilobyte, whole kilobytes,
+    /// tenths of a megabyte, hundredths of a gigabyte; tenths of every
+    /// bit rate).
     #[default]
     Auto,
     /// Whole numbers.

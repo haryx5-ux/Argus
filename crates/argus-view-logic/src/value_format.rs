@@ -130,7 +130,9 @@ fn rate(bytes: f64, bits: bool, format: &ValueFormat, units: ByteUnit) -> String
             (false, false) => units.rate(bytes),
         };
     }
-    // Bytes never show below kilobytes; nor bits written briefly or evenly.
+    // Bytes written by a format of one's own never show below kilobytes
+    // (the default writing above shows whole bytes there); nor bits
+    // written briefly or evenly.
     let even = format.decimals == Decimals::Even;
     let floor = if format.megabytes {
         MEGA
@@ -323,8 +325,11 @@ mod tests {
             (Unit::Percent, 74.5, "75%"),
             (Unit::Percent, 0.2, "0%"),
             (Unit::Celsius, 61.4, "61 °C"),
-            (bytes, 0.4, "0 KB/s"),
-            (bytes, 300., "1 KB/s"),
+            (bytes, 0.4, "0 B/s"),
+            (bytes, 300., "300 B/s"),
+            (bytes, 512., "512 B/s"),
+            (bytes, 1023.4, "1023 B/s"),
+            (bytes, 1023.6, "1 KB/s"),
             (bytes, 88_000., "86 KB/s"),
             (bytes, 1.26 * MIB, "1.3 MB/s"),
             (bytes, 2.5 * 1024. * MIB, "2.50 GB/s"),
